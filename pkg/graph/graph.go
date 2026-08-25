@@ -63,6 +63,10 @@ type AccessEndpointSlice struct {
 	ClusterName string `json:"clusterName"`
 	// Endpoint is the FrontProxy URL for this cluster.
 	Endpoint string `json:"endpoint"`
+	// Path is the human-readable workspace path (e.g.
+	// "root:orgs:team-a"). Empty when the provider could not
+	// determine it.
+	Path string `json:"path,omitempty"`
 }
 
 // Graph is an in-memory RBAC permission map.
@@ -70,6 +74,7 @@ type Graph struct {
 	mu        sync.RWMutex
 	access    map[Subject]map[LogicalCluster]struct{}
 	endpoints map[LogicalCluster]string
+	paths     map[LogicalCluster]string
 	ready     atomic.Bool
 }
 
@@ -78,6 +83,7 @@ func New() *Graph {
 	return &Graph{
 		access:    make(map[Subject]map[LogicalCluster]struct{}),
 		endpoints: make(map[LogicalCluster]string),
+		paths:     make(map[LogicalCluster]string),
 	}
 }
 
@@ -105,6 +111,20 @@ func (g *Graph) SetEndpoint(cluster LogicalCluster, endpoint string) {
 		return
 	}
 	g.endpoints[cluster] = endpoint
+}
+
+// SetPath records the human-readable workspace path for a cluster.
+// Unlike SetEndpoint it does not require prior access edges: providers
+// learn the path when a cluster joins the fleet, typically before any
+// bindings for it have been observed.
+func (g *Graph) SetPath(cluster LogicalCluster, path string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if path == "" {
+		delete(g.paths, cluster)
+		return
+	}
+	g.paths[cluster] = path
 }
 
 // Revoke removes subject's access to cluster. When no subject can
@@ -151,6 +171,7 @@ func (g *Graph) Forget(cluster LogicalCluster) {
 		}
 	}
 	delete(g.endpoints, cluster)
+	delete(g.paths, cluster)
 }
 
 // SetReady marks the graph as having completed its initial sync.

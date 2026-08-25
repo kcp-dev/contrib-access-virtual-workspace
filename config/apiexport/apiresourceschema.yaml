@@ -53,3 +53,8 @@ spec:
                     endpoint:
                       type: string
                       description: FrontProxy URL for this cluster.
+                    path:
+                      type: string
+                      description: |
+                        Human-readable workspace path (e.g.
+                        "root:orgs:team-a"). Empty when unknown.

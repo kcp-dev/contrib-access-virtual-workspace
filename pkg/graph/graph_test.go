@@ -348,3 +348,27 @@ func TestRevokeDropsOrphanedEndpoint(t *testing.T) {
 		t.Errorf("expected no subjects, got %+v", snap.Subjects)
 	}
 }
+
+func TestSetPath(t *testing.T) {
+	t.Parallel()
+
+	g := graph.New()
+	g.Grant(graph.User("alice"), "ws-1", endpoint("ws-1"))
+
+	// No path recorded yet: field stays empty.
+	if got := g.ClustersFor("alice", nil); got[0].Path != "" {
+		t.Fatalf("expected empty path, got %q", got[0].Path)
+	}
+
+	g.SetPath("ws-1", "root:orgs:team-a")
+	if got := g.ClustersFor("alice", nil); got[0].Path != "root:orgs:team-a" {
+		t.Fatalf("expected path, got %q", got[0].Path)
+	}
+
+	// Forget drops the path with the cluster.
+	g.Forget("ws-1")
+	g.Grant(graph.User("alice"), "ws-1", endpoint("ws-1"))
+	if got := g.ClustersFor("alice", nil); got[0].Path != "" {
+		t.Fatalf("path survived Forget: %q", got[0].Path)
+	}
+}

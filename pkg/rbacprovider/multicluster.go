@@ -41,6 +41,7 @@ import (
 	"github.com/kcp-dev/logicalcluster/v3"
 	"github.com/kcp-dev/multicluster-provider/apiexport"
 	"github.com/kcp-dev/multicluster-provider/pkg/handlers"
+	"github.com/kcp-dev/sdk/apis/core"
 	apisv1alpha1 "github.com/kcp-dev/sdk/apis/apis/v1alpha1"
 	corev1alpha1 "github.com/kcp-dev/sdk/apis/core/v1alpha1"
 	tenancyv1alpha1 "github.com/kcp-dev/sdk/apis/tenancy/v1alpha1"
@@ -64,7 +65,7 @@ func (p *Provider) runMulticluster(ctx context.Context, cfg *rest.Config, g *gra
 	provider, err := apiexport.New(cfg, p.APIExportEndpointSlice, apiexport.Options{
 		Scheme:   sch,
 		Log:      &logger,
-		Handlers: handlers.Handlers{clusterLifecycle{t: p.translator, engaged: &p.engaged, logger: logger}},
+		Handlers: handlers.Handlers{clusterLifecycle{t: p.translator, g: g, engaged: &p.engaged, logger: logger}},
 	})
 	if err != nil {
 		return fmt.Errorf("construct apiexport provider: %w", err)
@@ -113,6 +114,7 @@ func (p *Provider) runMulticluster(ctx context.Context, cfg *rest.Config, g *gra
 
 type clusterLifecycle struct {
 	t       *Translator
+	g       *graph.Graph
 	engaged *clusterSet
 	logger  logr.Logger
 }
@@ -123,10 +125,19 @@ func (c clusterLifecycle) OnAdd(obj client.Object) {
 		return
 	}
 	c.engaged.add(cluster)
+	c.g.SetPath(cluster, obj.GetAnnotations()[core.LogicalClusterPathAnnotationKey])
 	c.logger.V(2).Info("cluster joined the fleet", "cluster", cluster, "engagedClusters", c.engaged.len())
 }
 
-func (c clusterLifecycle) OnUpdate(client.Object, client.Object) {}
+func (c clusterLifecycle) OnUpdate(_ client.Object, newObj client.Object) {
+	cluster := graph.LogicalCluster(logicalcluster.From(newObj).String())
+	if cluster == "" {
+		return
+	}
+	if path := newObj.GetAnnotations()[core.LogicalClusterPathAnnotationKey]; path != "" {
+		c.g.SetPath(cluster, path)
+	}
+}
 
 func (c clusterLifecycle) OnDelete(obj client.Object) {
 	cluster := graph.LogicalCluster(logicalcluster.From(obj).String())

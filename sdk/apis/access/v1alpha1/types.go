@@ -55,6 +55,11 @@ type AccessEndpointSlice struct {
 	// Endpoint is the FrontProxy URL the caller can address this
 	// cluster at.
 	Endpoint string `json:"endpoint"`
+	// Path is the human-readable workspace path (e.g.
+	// "root:orgs:team-a"). May be empty when the server could not
+	// determine it.
+	// +optional
+	Path string `json:"path,omitempty"`
 }
 
 // SelfClusterAccessReviewList is the list form of

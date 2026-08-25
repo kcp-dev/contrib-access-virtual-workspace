@@ -42,6 +42,7 @@ func (g *Graph) ClustersFor(user string, groups []string) []AccessEndpointSlice 
 		out = append(out, AccessEndpointSlice{
 			ClusterName: string(c),
 			Endpoint:    g.endpoints[c],
+			Path:        g.paths[c],
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ClusterName < out[j].ClusterName })

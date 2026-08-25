@@ -102,6 +102,13 @@ func schema_sdk_apis_access_v1alpha1_AccessEndpointSlice(ref common.ReferenceCal
 							Format:      "",
 						},
 					},
+					"path": {
+						SchemaProps: spec.SchemaProps{
+							Description: "Path is the human-readable workspace path (e.g. \"root:orgs:team-a\"). May be empty when the server could not determine it.",
+							Type:        []string{"string"},
+							Format:      "",
+						},
+					},
 				},
 				Required: []string{"clusterName", "endpoint"},
 			},

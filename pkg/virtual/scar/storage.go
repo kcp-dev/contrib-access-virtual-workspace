@@ -110,6 +110,7 @@ func toAccessEndpointSlices(in []graph.AccessEndpointSlice) []accessv1alpha1.Acc
 		out[i] = accessv1alpha1.AccessEndpointSlice{
 			ClusterName: s.ClusterName,
 			Endpoint:    s.Endpoint,
+			Path:        s.Path,
 		}
 	}
 
